@@ -178,6 +178,101 @@ def generate_california_llc_certificate(company_data: CompanyFormation) -> Bytes
     buffer.seek(0)
     return buffer
 
+def generate_newyork_articles(company_data: CompanyFormation) -> BytesIO:
+    buffer = BytesIO()
+    c = canvas.Canvas(buffer, pagesize=letter)
+    c.setFont("Helvetica-Bold", 16)
+    c.drawCentredString(300, 750, "CERTIFICATE OF INCORPORATION")
+    c.setFont("Helvetica", 12)
+
+    # Header block
+    c.drawCentredString(300, 730, "OF")
+    c.drawCentredString(300, 710, company_data.company_name)
+    c.drawCentredString(300, 690, "Under Section 402 of the Business Corporation Law")
+
+    y = 660
+    c.drawString(50, y, "FIRST: The name of this corporation is:")
+    c.drawString(70, y-20, company_data.company_name)
+
+    y -= 60
+    c.drawString(50, y, "SECOND: The purpose of the corporation is to engage in any lawful act or activity for which")
+    c.drawString(50, y-20, "a corporation may be organized under the Business Corporation Law. The corporation is not")
+    c.drawString(50, y-40, "formed to engage in any act or activity requiring the consent or approval of any state official,")
+    c.drawString(50, y-60, "department, board, agency or other body without such consent or approval first being obtained.")
+
+    y -= 100
+    c.drawString(50, y, "THIRD: The county, within this state, in which the office of the corporation is to be located")
+    c.drawString(50, y-20, "is: ALBANY COUNTY.")
+
+    y -= 60
+    c.drawString(50, y, "FOURTH: The corporation shall have authority to issue one class of shares consisting of")
+    c.drawString(50, y-20, "1,000 common shares with $0.01 par value per share.")
+
+    y -= 60
+    c.drawString(50, y, "FIFTH: The Secretary of State is designated as agent of the corporation upon whom process")
+    c.drawString(50, y-20, "against the corporation may be served.")
+    y -= 40
+    c.drawString(50, y, "The post office address to which the Secretary of State shall mail a copy of any process")
+    c.drawString(50, y-20, "against the corporation served upon the Secretary of State by personal delivery is:")
+    c.drawString(70, y-40, "418 BROADWAY STE Y, ALBANY, ALBANY COUNTY, NY 12207")
+
+    # Incorporator / Filer
+    y -= 100
+    c.drawString(50, y, "Incorporator:")
+    c.drawString(70, y-20, f"/s/ {company_data.incorporator_name}")
+    c.drawString(70, y-40, "418 BROADWAY STE Y, ALBANY, ALBANY COUNTY, NY 12207")
+
+    y -= 80
+    c.drawString(50, y, "Filer's Name and Address:")
+    c.drawString(70, y-20, f"/s/ {company_data.incorporator_name}")
+    c.drawString(70, y-40, "418 BROADWAY STE Y, ALBANY, ALBANY COUNTY, NY 12207")
+
+    c.save()
+    buffer.seek(0)
+    return buffer
+
+def generate_newyork_llc_certificate(company_data: CompanyFormation) -> BytesIO:
+    buffer = BytesIO()
+    c = canvas.Canvas(buffer, pagesize=letter)
+    c.setFont("Helvetica-Bold", 16)
+    c.drawCentredString(300, 750, "ARTICLES OF ORGANIZATION")
+    c.setFont("Helvetica", 12)
+
+    # Header block
+    c.drawCentredString(300, 730, "OF")
+    c.drawCentredString(300, 710, company_data.company_name)
+    c.drawCentredString(300, 690, "Under Section 203 of the Limited Liability Company Law")
+
+    y = 660
+    c.drawString(50, y, "FIRST: The name of the limited liability company is:")
+    c.drawString(70, y-20, company_data.company_name)
+
+    y -= 60
+    c.drawString(50, y, "SECOND: The county, within this state, in which the office of the limited liability company is to be")
+    c.drawString(50, y-20, "located is: ALBANY COUNTY.")
+
+    y -= 60
+    c.drawString(50, y, "THIRD: The Secretary of State is designated as agent of the limited liability company upon whom")
+    c.drawString(50, y-20, "process against the limited liability company may be served.")
+    y -= 40
+    c.drawString(50, y, "The post office address to which the Secretary of State shall mail a copy of any process against")
+    c.drawString(50, y-20, "the limited liability company upon the Secretary of State by personal delivery is:")
+    c.drawString(70, y-40, "418 BROADWAY STE Y, ALBANY, ALBANY COUNTY, NY 12207")
+
+    y -= 100
+    c.drawString(50, y, "Organizer:")
+    c.drawString(70, y-20, f"/s/ {company_data.incorporator_name}")
+    c.drawString(70, y-40, "418 BROADWAY STE Y, ALBANY, ALBANY COUNTY, NY 12207")
+
+    y -= 80
+    c.drawString(50, y, "Filer's Name and Address:")
+    c.drawString(70, y-20, f"/s/ {company_data.incorporator_name}")
+    c.drawString(70, y-40, "418 BROADWAY STE Y, ALBANY, ALBANY COUNTY, NY 12207")
+
+    c.save()
+    buffer.seek(0)
+    return buffer
+
 @app.route('/form-company', methods=['POST'])
 def form_company():
     try:
@@ -206,6 +301,13 @@ def form_company():
                 pdf_buffer = generate_california_articles(company_data)
             elif company_data.company_type == 'LLC':
                 pdf_buffer = generate_california_llc_certificate(company_data)
+            else:
+                return jsonify({"error": "Unsupported company type"}), 400
+        elif company_data.state_of_formation == 'NY':
+            if company_data.company_type == 'corporation':
+                pdf_buffer = generate_newyork_articles(company_data)
+            elif company_data.company_type == 'LLC':
+                pdf_buffer = generate_newyork_llc_certificate(company_data)
             else:
                 return jsonify({"error": "Unsupported company type"}), 400
         else:
@@ -248,6 +350,19 @@ def form_company_schema():
             "state_of_formation": "CA",
             "company_type": "LLC",
             "incorporator_name": "Emily Chen"
+        }
+        ,
+        {
+            "company_name": "Acme Corp, Inc.",
+            "state_of_formation": "NY",
+            "company_type": "corporation",
+            "incorporator_name": "John Smith"
+        },
+        {
+            "company_name": "Smith & Sons, LLC",
+            "state_of_formation": "NY",
+            "company_type": "LLC",
+            "incorporator_name": "Jane Doe"
         }
     ]
     return jsonify(examples)
